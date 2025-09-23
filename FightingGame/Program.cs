@@ -1,11 +1,12 @@
-﻿static Dictionary<string, int> getBasestats()
+﻿using System.Security.Cryptography;
+static Dictionary<string, int> getBasestats()
 {
     Dictionary<string, int> stats = new Dictionary<string, int>();
-    stats.Add("hp", 100);
+    stats.Add("hp", 50);
     stats.Add("defense", 5);
     stats.Add("accuracy", 50);
     stats.Add("damage", 10);
-    stats.Add("damageVariation", 10);
+    stats.Add("damageVariation", 20);
     return stats;
 }
 
@@ -15,6 +16,7 @@ static int scaleStat(Dictionary<string, int> statDict, string statToScale, int s
     Dictionary<string, int> baseStats = getBasestats();
     if (statToScale == "accuracy")
     {
+        Console.WriteLine("Scaling accuracy");
         stat = 100 - ((100 - statDict[statToScale]) / (2 * scaleAmount));
     }
     else
@@ -57,13 +59,14 @@ static Dictionary<string, int> createEnemy(int scaling)
         }
 
         scaling -= scaleAmount;
+
         int statToScaleIndex = Random.Shared.Next(stats.Count);
         string statToScaleKey = getKeyFromIndex(stats, statToScaleIndex);
         int stat = scaleStat(stats, statToScaleKey, scaleAmount);
         stats[statToScaleKey] = stat;
 
-        Console.WriteLine(statToScaleKey);
-        Console.WriteLine(scaleAmount);
+        // Console.WriteLine(statToScaleKey);
+        // Console.WriteLine(scaleAmount);
     }
     return stats;
 }
@@ -133,30 +136,135 @@ static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string
     }
 }
 
+static void viewEnemyStats(Dictionary<string, int> enemyStats)
+{
+    Console.WriteLine("-------------------------------------------------------------------------------------------");
+    foreach (KeyValuePair<string, int> statPair in enemyStats)
+    {
+        Console.WriteLine(statPair);
+    }
+    Console.WriteLine("-------------------------------------------------------------------------------------------");
+    Console.WriteLine("Press ENTER to continue.");
+    Console.ReadLine();
+}
+
+static int calculateDamage(Dictionary<string, int> attackerStats, Dictionary<string, int> defenderStats)
+{
+    int baseDamage = attackerStats["damage"];
+    int damageVariation = attackerStats["damageVariation"];
+    int defense = defenderStats["defense"];
+    int unmitigatedDamage = Random.Shared.Next(baseDamage, baseDamage + damageVariation);
+    int damageDealt = unmitigatedDamage - defense;
+    Console.WriteLine((baseDamage, damageVariation, defense, unmitigatedDamage, damageDealt));
+    if (damageDealt < 0)
+    {
+        damageDealt = 0;
+    }
+    return damageDealt;
+}
+
+static Boolean getHitResult(int accuracy)
+{
+    int requiredAccuracy = Random.Shared.Next(0, 100);
+    if (accuracy >= requiredAccuracy)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+
+}
+
+static Boolean fight(Dictionary<string, int> playerStats, Dictionary<string, int> enemyStats)
+{
+    Boolean playerTurn = false;
+    while (playerStats["hp"] > 0 && enemyStats["hp"] > 0)
+    {
+        playerTurn = !playerTurn;
+        Dictionary<string, int> attackerStats = playerStats;
+        Dictionary<string, int> defenderStats = enemyStats;
+        string attackerName = "Player";
+        string defenderName = "Enemy";
+
+        if (playerTurn == false)
+        {
+            attackerStats = enemyStats;
+            defenderStats = playerStats;
+            attackerName = "Enemy";
+            defenderName = "Player";
+
+        }
+
+        Console.WriteLine("-------------------------------------------------------------------------------------------");
+        Boolean didAttackerHit = getHitResult(attackerStats["accuracy"]);
+        if (didAttackerHit)
+        {
+            int damage = calculateDamage(attackerStats, defenderStats);
+            defenderStats["hp"] -= damage;
+            Console.WriteLine($"{attackerName} hit, dealing {damage.ToString()} damage.");
+            Console.WriteLine($"{defenderName} has {defenderStats["hp"].ToString()} hp remaining.");
+        }
+        else
+        {
+            Console.WriteLine($"{attackerName} missed, dealing no damage.");
+        }
+        Console.ReadLine();
+    }
+
+    return playerTurn;
+}
+
 int round = 0;
 int money = 0;
-int scaling = 5;
+int scaling = 2;
 Dictionary<string, int> playerStats = getBasestats();
+Boolean lastFightResult = true;
 
-while (true)
+while (lastFightResult)
 {
-
-
-    (Dictionary<string, int> newPlayerStats, int newMoney) = beginPlayerStatUpgrading(playerStats, money);
-    playerStats = newPlayerStats;
-    money = newMoney;
-
     round += 1;
     scaling += round;
     money += 3;
-    // Console.WriteLine("scaling:");
-    // Console.WriteLine(scaling);
-    // Dictionary<string, int> enemyStats = createEnemy(scaling);
-    // foreach (KeyValuePair<string, int> pair in playerStats)
-    // {
-    //     Console.WriteLine(pair);
-    // }
-    // Console.ReadLine();
-}
+    Dictionary<string, int> enemyStats = createEnemy(scaling);
 
+    while (true)
+    {
+        List<string> choices = ["View enemy stats", "Upgrade stats", "Begin battle"];
+        int answer = writeAndAwaitValidAnswer("What would you like to do?", choices);
+        if (answer == 0)
+        {
+            viewEnemyStats(enemyStats);
+        }
+        else if (answer == 1)
+        {
+            (Dictionary<string, int> newPlayerStats, int newMoney) = beginPlayerStatUpgrading(playerStats, money);
+            playerStats = newPlayerStats;
+            money = newMoney;
+        }
+        else if (answer == 2)
+        {
+            break;
+        }
+    }
+
+
+
+
+    int playerFullHp = playerStats["hp"];
+    lastFightResult = fight(playerStats, enemyStats);
+    if (lastFightResult)
+    {
+        Console.WriteLine("You won");
+        playerStats["hp"] = playerFullHp;
+    }
+    else
+    {
+        Console.WriteLine("You lost");
+        break;
+    }
+    Console.ReadLine();
+}
+Console.ReadLine();
 
