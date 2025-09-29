@@ -16,7 +16,6 @@ static int scaleStat(Dictionary<string, int> statDict, string statToScale, int s
     Dictionary<string, int> baseStats = getBasestats();
     if (statToScale == "accuracy")
     {
-        Console.WriteLine("Scaling accuracy");
         stat = 100 - ((100 - statDict[statToScale]) / (2 * scaleAmount));
     }
     else
@@ -38,9 +37,9 @@ static string getKeyFromIndex(Dictionary<string, int> dict, int index)
         }
         iteration += 1;
     }
-    return "failed";
-}
 
+    return "Failed";
+}
 
 static Dictionary<string, int> createEnemy(int scaling)
 {
@@ -94,15 +93,10 @@ static int writeAndAwaitValidAnswer(string text, List<string> validAnswers)
     }
 }
 
-
-
-
-
 static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string, int> playerStats, int money)
 {
     while (true)
     {
-
         Dictionary<string, int> baseStats = getBasestats();
         string question = "What stat would you like to upgrade?";
         List<string> options = [];
@@ -155,7 +149,7 @@ static int calculateDamage(Dictionary<string, int> attackerStats, Dictionary<str
     int defense = defenderStats["defense"];
     int unmitigatedDamage = Random.Shared.Next(baseDamage, baseDamage + damageVariation);
     int damageDealt = unmitigatedDamage - defense;
-    Console.WriteLine((baseDamage, damageVariation, defense, unmitigatedDamage, damageDealt));
+    // Console.WriteLine((baseDamage, damageVariation, defense, unmitigatedDamage, damageDealt));
     if (damageDealt < 0)
     {
         damageDealt = 0;
@@ -216,55 +210,62 @@ static Boolean fight(Dictionary<string, int> playerStats, Dictionary<string, int
     return playerTurn;
 }
 
+
+while (true)
+{
 int round = 0;
 int money = 0;
 int scaling = 2;
 Dictionary<string, int> playerStats = getBasestats();
 Boolean lastFightResult = true;
 
-while (lastFightResult)
-{
-    round += 1;
-    scaling += round;
-    money += 3;
-    Dictionary<string, int> enemyStats = createEnemy(scaling);
-
-    while (true)
+    while (lastFightResult)
     {
-        List<string> choices = ["View enemy stats", "Upgrade stats", "Begin battle"];
-        int answer = writeAndAwaitValidAnswer("What would you like to do?", choices);
-        if (answer == 0)
+        round += 1;
+        scaling += round;
+        money += 3;
+        Dictionary<string, int> enemyStats = createEnemy(scaling);
+
+        while (true)
         {
-            viewEnemyStats(enemyStats);
+            List<string> choices = ["View enemy stats", "Upgrade stats", "Begin battle"];
+            int answer = writeAndAwaitValidAnswer("What would you like to do?", choices);
+            if (answer == 0)
+            {
+                viewEnemyStats(enemyStats);
+            }
+            else if (answer == 1)
+            {
+                (Dictionary<string, int> newPlayerStats, int newMoney) = beginPlayerStatUpgrading(playerStats, money);
+                playerStats = newPlayerStats;
+                money = newMoney;
+            }
+            else if (answer == 2)
+            {
+                break;
+            }
         }
-        else if (answer == 1)
+        int playerFullHp = playerStats["hp"];
+        lastFightResult = fight(playerStats, enemyStats);
+        if (lastFightResult)
         {
-            (Dictionary<string, int> newPlayerStats, int newMoney) = beginPlayerStatUpgrading(playerStats, money);
-            playerStats = newPlayerStats;
-            money = newMoney;
+            Console.WriteLine("You won");
+            playerStats["hp"] = playerFullHp;
         }
-        else if (answer == 2)
+        else
         {
+            Console.WriteLine("You lost");
             break;
         }
-    }
-
-
-
-
-    int playerFullHp = playerStats["hp"];
-    lastFightResult = fight(playerStats, enemyStats);
-    if (lastFightResult)
-    {
-        Console.WriteLine("You won");
-        playerStats["hp"] = playerFullHp;
-    }
-    else
-    {
-        Console.WriteLine("You lost");
-        break;
+        Console.ReadLine();
     }
     Console.ReadLine();
-}
-Console.ReadLine();
+    string tryAgainQuestion = "Would you like to try again?";
+    List<string> tryAgainChoices = ["Yes", "No"];
+    int tryAgainAnswer = writeAndAwaitValidAnswer(tryAgainQuestion, tryAgainChoices);
+    if (tryAgainAnswer == 1)
+    {
+        break;
+    }
 
+}
