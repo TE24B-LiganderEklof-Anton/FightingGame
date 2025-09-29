@@ -1,5 +1,5 @@
 ﻿using System.Security.Cryptography;
-static Dictionary<string, int> getBasestats()
+static Dictionary<string, int> GetBasestats()
 {
     Dictionary<string, int> stats = new Dictionary<string, int>();
     stats.Add("hp", 50);
@@ -10,10 +10,10 @@ static Dictionary<string, int> getBasestats()
     return stats;
 }
 
-static int scaleStat(Dictionary<string, int> statDict, string statToScale, int scaleAmount)
+static int ScaleStat(Dictionary<string, int> statDict, string statToScale, int scaleAmount)
 {
     int stat = 0;
-    Dictionary<string, int> baseStats = getBasestats();
+    Dictionary<string, int> baseStats = GetBasestats();
     if (statToScale == "accuracy")
     {
         stat = 100 - ((100 - statDict[statToScale]) / (2 * scaleAmount));
@@ -25,9 +25,8 @@ static int scaleStat(Dictionary<string, int> statDict, string statToScale, int s
     return stat;
 }
 
-static string getKeyFromIndex(Dictionary<string, int> dict, int index)
+static string GetKeyFromIndex(Dictionary<string, int> dict, int index)
 {
-
     int iteration = 0;
     foreach (KeyValuePair<string, int> pair in dict)
     {
@@ -38,13 +37,14 @@ static string getKeyFromIndex(Dictionary<string, int> dict, int index)
         iteration += 1;
     }
 
+    //should never reach here
     return "Failed";
 }
 
-static Dictionary<string, int> createEnemy(int scaling)
+static Dictionary<string, int> CreateEnemy(int scaling)
 {
     int statScalingCap = (scaling / 10) + 5;
-    Dictionary<string, int> stats = getBasestats();
+    Dictionary<string, int> stats = GetBasestats();
     while (scaling > 1)
     {
         int scaleAmount = Random.Shared.Next(1, scaling);
@@ -60,8 +60,8 @@ static Dictionary<string, int> createEnemy(int scaling)
         scaling -= scaleAmount;
 
         int statToScaleIndex = Random.Shared.Next(stats.Count);
-        string statToScaleKey = getKeyFromIndex(stats, statToScaleIndex);
-        int stat = scaleStat(stats, statToScaleKey, scaleAmount);
+        string statToScaleKey = GetKeyFromIndex(stats, statToScaleIndex);
+        int stat = ScaleStat(stats, statToScaleKey, scaleAmount);
         stats[statToScaleKey] = stat;
 
         // Console.WriteLine(statToScaleKey);
@@ -70,34 +70,12 @@ static Dictionary<string, int> createEnemy(int scaling)
     return stats;
 }
 
-static int writeAndAwaitValidAnswer(string text, List<string> validAnswers)
-{
-    while (true)
-    {
-        Console.WriteLine("----------------------------------------------------------------------");
-        Console.WriteLine(text);
-        for (int i = 0; i < validAnswers.Count; i++)
-        {
-            string alternative = validAnswers[i];
-            Console.WriteLine($"{i + 1}: {alternative}");
-        }
-        string answerString = Console.ReadLine();
-        int answerInt;
-        bool AnswerIsInt = int.TryParse(answerString, out answerInt);
-        if (AnswerIsInt && answerInt < validAnswers.Count + 1 && answerInt > 0)
-        {
-            //Console.WriteLine(AnswerInt);
-            return answerInt - 1;
-        }
-        Console.WriteLine("That is not an option, please try again.");
-    }
-}
 
-static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string, int> playerStats, int money)
+static (Dictionary<string, int>, int) BeginPlayerStatUpgrading(Dictionary<string, int> playerStats, int money)
 {
     while (true)
     {
-        Dictionary<string, int> baseStats = getBasestats();
+        Dictionary<string, int> baseStats = GetBasestats();
         string question = "What stat would you like to upgrade?";
         List<string> options = [];
 
@@ -109,7 +87,7 @@ static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string
         options.Add("Stop upgrading");
 
         Console.WriteLine($"Current money: {money}");
-        int answerInt = writeAndAwaitValidAnswer(question, options);
+        int answerInt = Toolbox.WriteAndAwaitValidAnswer(question, options);
 
         if (answerInt == options.Count - 1)
         {
@@ -117,8 +95,8 @@ static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string
         }
         else if (money > 0)
         {
-            string statKey = getKeyFromIndex(playerStats, answerInt);
-            int newStatValue = scaleStat(playerStats, statKey, 1);
+            string statKey = GetKeyFromIndex(playerStats, answerInt);
+            int newStatValue = ScaleStat(playerStats, statKey, 1);
             playerStats[statKey] = newStatValue;
             money -= 1;
         }
@@ -130,7 +108,7 @@ static (Dictionary<string, int>, int) beginPlayerStatUpgrading(Dictionary<string
     }
 }
 
-static void viewEnemyStats(Dictionary<string, int> enemyStats)
+static void ViewEnemyStats(Dictionary<string, int> enemyStats)
 {
     Console.WriteLine("-------------------------------------------------------------------------------------------");
     foreach (KeyValuePair<string, int> statPair in enemyStats)
@@ -142,7 +120,7 @@ static void viewEnemyStats(Dictionary<string, int> enemyStats)
     Console.ReadLine();
 }
 
-static int calculateDamage(Dictionary<string, int> attackerStats, Dictionary<string, int> defenderStats)
+static int CalculateDamage(Dictionary<string, int> attackerStats, Dictionary<string, int> defenderStats)
 {
     int baseDamage = attackerStats["damage"];
     int damageVariation = attackerStats["damageVariation"];
@@ -157,7 +135,7 @@ static int calculateDamage(Dictionary<string, int> attackerStats, Dictionary<str
     return damageDealt;
 }
 
-static Boolean getHitResult(int accuracy)
+static Boolean GetHitResult(int accuracy)
 {
     int requiredAccuracy = Random.Shared.Next(0, 100);
     if (accuracy >= requiredAccuracy)
@@ -171,7 +149,7 @@ static Boolean getHitResult(int accuracy)
 
 }
 
-static Boolean fight(Dictionary<string, int> playerStats, Dictionary<string, int> enemyStats)
+static Boolean Fight(Dictionary<string, int> playerStats, Dictionary<string, int> enemyStats)
 {
     Boolean playerTurn = false;
     while (playerStats["hp"] > 0 && enemyStats["hp"] > 0)
@@ -192,10 +170,10 @@ static Boolean fight(Dictionary<string, int> playerStats, Dictionary<string, int
         }
 
         Console.WriteLine("-------------------------------------------------------------------------------------------");
-        Boolean didAttackerHit = getHitResult(attackerStats["accuracy"]);
+        Boolean didAttackerHit = GetHitResult(attackerStats["accuracy"]);
         if (didAttackerHit)
         {
-            int damage = calculateDamage(attackerStats, defenderStats);
+            int damage = CalculateDamage(attackerStats, defenderStats);
             defenderStats["hp"] -= damage;
             Console.WriteLine($"{attackerName} hit, dealing {damage.ToString()} damage.");
             Console.WriteLine($"{defenderName} has {defenderStats["hp"].ToString()} hp remaining.");
@@ -213,30 +191,30 @@ static Boolean fight(Dictionary<string, int> playerStats, Dictionary<string, int
 
 while (true)
 {
-int round = 0;
-int money = 0;
-int scaling = 2;
-Dictionary<string, int> playerStats = getBasestats();
-Boolean lastFightResult = true;
+    int round = 0;
+    int money = 0;
+    int scaling = 2;
+    Dictionary<string, int> playerStats = GetBasestats();
+    Boolean lastFightResult = true;
 
     while (lastFightResult)
     {
         round += 1;
         scaling += round;
         money += 3;
-        Dictionary<string, int> enemyStats = createEnemy(scaling);
+        Dictionary<string, int> enemyStats = CreateEnemy(scaling);
 
         while (true)
         {
             List<string> choices = ["View enemy stats", "Upgrade stats", "Begin battle"];
-            int answer = writeAndAwaitValidAnswer("What would you like to do?", choices);
+            int answer = Toolbox.WriteAndAwaitValidAnswer("What would you like to do?", choices);
             if (answer == 0)
             {
-                viewEnemyStats(enemyStats);
+                ViewEnemyStats(enemyStats);
             }
             else if (answer == 1)
             {
-                (Dictionary<string, int> newPlayerStats, int newMoney) = beginPlayerStatUpgrading(playerStats, money);
+                (Dictionary<string, int> newPlayerStats, int newMoney) = BeginPlayerStatUpgrading(playerStats, money);
                 playerStats = newPlayerStats;
                 money = newMoney;
             }
@@ -246,7 +224,7 @@ Boolean lastFightResult = true;
             }
         }
         int playerFullHp = playerStats["hp"];
-        lastFightResult = fight(playerStats, enemyStats);
+        lastFightResult = Fight(playerStats, enemyStats);
         if (lastFightResult)
         {
             Console.WriteLine("You won");
@@ -262,7 +240,7 @@ Boolean lastFightResult = true;
     Console.ReadLine();
     string tryAgainQuestion = "Would you like to try again?";
     List<string> tryAgainChoices = ["Yes", "No"];
-    int tryAgainAnswer = writeAndAwaitValidAnswer(tryAgainQuestion, tryAgainChoices);
+    int tryAgainAnswer = Toolbox.WriteAndAwaitValidAnswer(tryAgainQuestion, tryAgainChoices);
     if (tryAgainAnswer == 1)
     {
         break;
